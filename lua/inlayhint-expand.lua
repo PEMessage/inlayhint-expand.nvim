@@ -19,20 +19,14 @@ function M._get_range(opts)
         local start_mark = vim.api.nvim_buf_get_mark(0, '<')
         local end_mark = vim.api.nvim_buf_get_mark(0, '>')
 
-        if start_mark[1] ~= 0 and end_mark[1] ~= 0 then
-            -- if them do valid
-            start_pos = start_mark
-            end_pos = end_mark
-        else
-            -- fallback to only lineinfo
-            start_pos = {opts.line1, 1}
-            end_pos = {opts.line2, vim.fn.col("$") - 1}
-        end
+        assert(start_mark[1] ~= 0 and end_mark[1] ~= 0, "In visual mode, these two should always be set")
+        start_pos = start_mark
+        end_pos = end_mark
 
     else -- Normal mode
         local cursor = vim.api.nvim_win_get_cursor(0)
-        start_pos = cursor
-        end_pos = cursor
+        start_pos =  { cursor[1], cursor[2] }
+        end_pos =  { cursor[1], cursor[2] }
     end
 
     return { start_pos = start_pos, end_pos = end_pos }
@@ -41,11 +35,13 @@ end
 
 
 --- @param range inlayhint-expand.Range
-function M._find_extmark(range)
+--- @return vim.api.keyset.get_extmark_item[] # List of `[extmark_id, row, col]` tuples in "traversal order".
+function M._find_extmarks(range)
     local bufnr = vim.api.nvim_get_current_buf()
     local extmarks = vim.api.nvim_buf_get_extmarks(
         bufnr,
         vim.api.nvim_get_namespaces()["nvim.lsp.inlayhint"],
+        -- This is wrong _find_extmarks, use position that line number is 0 base, we currently using 1 base
         range.start_pos,
         range.end_pos,
         {
@@ -56,10 +52,38 @@ function M._find_extmark(range)
     return extmarks
 end
 
+
+--- @param extmarks vim.api.keyset.get_extmark_item[]
+function M._insert_extmarks(extmarks, opt)
+    for _, mark in ipairs(extmarks) do
+    -- # TODO HERE
+    --  EXAMPLE input, you should iter vi
+    --  { { 2302, 50, 8, {
+    --   ns_id = 3,
+    --   priority = 4096,
+    --   right_gravity = true,
+    --   virt_text = { { "end_:", "LspInlayHint" }, { " " } },
+    --   virt_text_hide = false,
+    --   virt_text_pos = "inline",
+    --   virt_text_repeat_linebreak = false
+    -- } }, { 2303, 51, 8, {
+    --   ns_id = 3,
+    --   priority = 4096,
+    --   right_gravity = true,
+    --   virt_text = { { "opts:", "LspInlayHint" }, { " " } },
+    --   virt_text_hide = false,
+    --   virt_text_pos = "inline",
+    --   virt_text_repeat_linebreak = false
+    -- } } }
+
+    end
+
+end
+
 vim.api.nvim_create_user_command('Test', function (opts)
     range = M._get_range(opts)
 
-    vim.print(M._find_extmark(range))
+    vim.print(range, M._find_extmarks(range))
 end, { range = true })
 
 vim.cmd [[ nmap <leader><space> :so %<CR>:Test ]]
