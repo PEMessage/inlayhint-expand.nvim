@@ -11,7 +11,7 @@ local M = {}
 
 --- @param opts vim.api.keyset.create_user_command.command_args
 --- @return inlayhint-expand.Range range
-function M.getpos(opts)
+function M._get_range(opts)
     local start_pos, end_pos
 
     if opts.range ~= 0 then -- Visual Mode
@@ -41,11 +41,11 @@ end
 
 
 --- @param range inlayhint-expand.Range
-function M.find_extmark(range)
+function M._find_extmark(range)
     local bufnr = vim.api.nvim_get_current_buf()
     local extmarks = vim.api.nvim_buf_get_extmarks(
         bufnr,
-        -1,
+        vim.api.nvim_get_namespaces()["nvim.lsp.inlayhint"],
         range.start_pos,
         range.end_pos,
         {
@@ -53,9 +53,14 @@ function M.find_extmark(range)
         }
     )
 
+    return extmarks
 end
 
 vim.api.nvim_create_user_command('Test', function (opts)
-    vim.print(M.getpos(opts))
+    range = M._get_range(opts)
+
+    vim.print(M._find_extmark(range))
 end, { range = true })
+
+vim.cmd [[ nmap <leader><space> :so %<CR>:Test ]]
 
