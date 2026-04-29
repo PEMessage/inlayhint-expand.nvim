@@ -8,9 +8,9 @@ A Neovim plugin to expand LSP inlay hints into actual text.
 
 ```lua
 {
-  'PEMessage/inlayhint-expand.nvim',
-  cmd = {'InlayHintExpand'},
-  opts = {},
+    'PEMessage/inlayhint-expand.nvim',
+    cmd = {'InlayHintExpand'},
+    opts = {},
 }
 ```
 
@@ -18,10 +18,10 @@ A Neovim plugin to expand LSP inlay hints into actual text.
 
 ```lua
 use {
-  'PEMessage/inlayhint-expand.nvim',
-  config = function()
-    require('inlayhint-expand').setup()
-  end
+    'PEMessage/inlayhint-expand.nvim',
+    config = function()
+        require('inlayhint-expand').setup()
+    end
 }
 ```
 
