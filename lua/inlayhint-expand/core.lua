@@ -78,6 +78,15 @@ end
 local function insert_extmarks(extmarks)
 	local bufnr = vim.api.nvim_get_current_buf()
 
+	-- Sort by row ascending, then by col descending (right to left on each line)
+	-- This ensures inserting text doesn't shift positions of unprocessed marks
+	table.sort(extmarks, function(a, b)
+		if a[2] ~= b[2] then
+			return a[2] < b[2] -- different rows: sort by row ascending
+		end
+		return a[3] > b[3] -- same row: sort by col descending (right to left)
+	end)
+
 	for _, mark in ipairs(extmarks) do
 		local extmark_id = mark[1]
 		local row = mark[2] -- 0-based row
