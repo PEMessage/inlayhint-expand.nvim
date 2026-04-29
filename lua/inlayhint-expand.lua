@@ -64,42 +64,57 @@ function M._find_extmarks(range)
         }
     )
 
-    return extmarks
+    -- Filter: keep only extmarks that have virt_text (non‑empty) and virt_text_pos == "inline"
+    local filtered = {}
+    for _, mark in ipairs(extmarks) do
+        local details = mark[4]  -- details table is the 4th element when details=true
+        if details and details.virt_text and #details.virt_text > 0 and details.virt_text_pos == "inline" then
+            filtered[#filtered + 1] = mark
+        end
+    end
+    return filtered
+
 end
 
 
 --- @param extmarks vim.api.keyset.get_extmark_item[]
 function M._insert_extmarks(extmarks)
+    local bufnr = vim.api.nvim_get_current_buf()
+
     for _, mark in ipairs(extmarks) do
-    -- # TODO HERE
-    --  EXAMPLE input, you should iter vi
-    --  { { 2302, 50, 8, {
-    --   ns_id = 3,
-    --   priority = 4096,
-    --   right_gravity = true,
-    --   virt_text = { { "end_:", "LspInlayHint" }, { " " } },
-    --   virt_text_hide = false,
-    --   virt_text_pos = "inline",
-    --   virt_text_repeat_linebreak = false
-    -- } }, { 2303, 51, 8, {
-    --   ns_id = 3,
-    --   priority = 4096,
-    --   right_gravity = true,
-    --   virt_text = { { "opts:", "LspInlayHint" }, { " " } },
-    --   virt_text_hide = false,
-    --   virt_text_pos = "inline",
-    --   virt_text_repeat_linebreak = false
-    -- } } }
+        local extmark_id = mark[1]
+        local row = mark[2]  -- 0-based row
+        local col = mark[3]  -- 0-based col
+        local details = mark[4]
 
+        local ns_id = details.ns_id
+
+        if details and details.virt_text then
+            -- Extract text from virt_text array (join all first elements)
+            local text_parts = {}
+            for _, vt in ipairs(details.virt_text) do
+                if vt[1] then
+                    table.insert(text_parts, vt[1])
+                end
+            end
+            local text_to_insert = table.concat(text_parts)
+
+            -- Insert the text at the extmark position
+            -- nvim_buf_set_text uses 0-based indexing
+            vim.api.nvim_buf_set_text(bufnr, row, col, row, col, { text_to_insert })
+
+            -- Clear the extmark after inserting its text
+            vim.api.nvim_buf_del_extmark(bufnr, ns_id, extmark_id)
+        end
     end
-
 end
 
-vim.api.nvim_create_user_command('Test', function (opts)
-    range = M._get_range(opts)
-
-    vim.print(range, M._find_extmarks(range))
+vim.api.nvim_create_user_command('InlayHintExpand', function(opts)
+    local range = M._get_range(opts)
+    local extmarks = M._find_extmarks(range)
+    M._insert_extmarks(extmarks)
+    vim.print(extmarks)
 end, { range = true })
 
-vim.cmd [[ nmap <leader><space> :so %<CR>:Test ]]
+vim.cmd [[ nmap <leader><space> :so %<CR>:InlayHintExpand<CR> ]]
 
